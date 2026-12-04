@@ -211,6 +211,10 @@ static const AVOption options[] = {
 	};
 
 #if LIBAVCODEC_VERSION_MAJOR >= 60
+	//newer ffmpeg provides CODEC_PIXFMTS (AVCodec.pix_fmts was removed in 9.0); older versions set .p.pix_fmts directly
+	#ifndef CODEC_PIXFMTS
+		#define CODEC_PIXFMTS(...) .p.pix_fmts = (const enum AVPixelFormat[]) { __VA_ARGS__, AV_PIX_FMT_NONE }
+	#endif
 	#define NVMPI_DEC(NAME, ID, BSFS) \
 		NVMPI_DEC_CLASS(NAME) \
 		FFCodec ff_##NAME##_nvmpi_decoder = { \
@@ -224,7 +228,7 @@ static const AVOption options[] = {
 			FF_CODEC_DECODE_CB(nvmpi_decode), \
 			.p.priv_class     = &nvmpi_##NAME##_dec_class, \
 			.p.capabilities   = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_AVOID_PROBING | AV_CODEC_CAP_HARDWARE, \
-			.p.pix_fmts	=(const enum AVPixelFormat[]){AV_PIX_FMT_YUV420P,AV_PIX_FMT_NV12,AV_PIX_FMT_NONE},\
+			CODEC_PIXFMTS(AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12), \
 			.bsfs           = BSFS, \
 			.p.wrapper_name   = "nvmpi", \
 		};
