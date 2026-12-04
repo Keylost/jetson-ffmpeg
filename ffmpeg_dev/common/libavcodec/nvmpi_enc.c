@@ -13,7 +13,7 @@
 #include "version.h"
 
 //compatibility with ffmpeg 8.0+. FF_PROFILE renamed with AV_PROFILE
-#if (LIBAVCODEC_VERSION_MAJOR >= 62 && LIBAVCODEC_VERSION_MINOR>= 11) || (LIBAVCODEC_VERSION_MAJOR >= 100)
+#if (LIBAVCODEC_VERSION_MAJOR == 62 && LIBAVCODEC_VERSION_MINOR >= 11) || (LIBAVCODEC_VERSION_MAJOR > 62)
 #define FF_PROFILE_H264_INTRA AV_PROFILE_H264_INTRA
 #define FF_PROFILE_UNKNOWN AV_PROFILE_UNKNOWN
 #define FF_PROFILE_H264_HIGH AV_PROFILE_H264_HIGH
@@ -552,6 +552,10 @@ static const AVOption options[] = {
 
 
 #if LIBAVCODEC_VERSION_MAJOR >= 60
+	//newer ffmpeg provides CODEC_PIXFMTS (AVCodec.pix_fmts was removed in 9.0); older versions set .p.pix_fmts directly
+	#ifndef CODEC_PIXFMTS
+		#define CODEC_PIXFMTS(...) .p.pix_fmts = (const enum AVPixelFormat[]) { __VA_ARGS__, AV_PIX_FMT_NONE }
+	#endif
 	#define NVMPI_ENC(NAME, LONGNAME, CODEC) \
 		NVMPI_ENC_CLASS(NAME) \
 		FFCodec ff_ ## NAME ## _nvmpi_encoder = { \
@@ -564,7 +568,7 @@ static const AVOption options[] = {
 			.init           = nvmpi_encode_init, \
 			FF_CODEC_RECEIVE_PACKET_CB(ff_nvmpi_receive_packet_async), \
 			.close          = nvmpi_encode_close, \
-			.p.pix_fmts       = (const enum AVPixelFormat[]) { AV_PIX_FMT_YUV420P, AV_PIX_FMT_NONE },\
+			CODEC_PIXFMTS(AV_PIX_FMT_YUV420P), \
 			.p.capabilities   = AV_CODEC_CAP_HARDWARE | AV_CODEC_CAP_DELAY, \
 			.defaults       = defaults,\
 			.p.wrapper_name   = "nvmpi", \
